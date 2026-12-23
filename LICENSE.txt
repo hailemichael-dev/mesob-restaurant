@@ -1,0 +1,23 @@
+ALL RIGHTS RESERVED
+
+Copyright (c) 2026 Hailemichael Shitaye Tewachew. All rights reserved.
+
+This repository is a public software engineering portfolio showcase for the
+MESOB Restaurant Management System. It contains curated documentation,
+architecture diagrams, API references, sanitized code examples, and approved
+application screenshots intended solely for evaluation by recruiters,
+prospective employers, clients, and collaborators.
+
+Public availability of this repository does NOT grant any license or permission
+to copy, reproduce, modify, distribute, sublicense, publish, deploy, or
+commercially exploit any portion of this material or the underlying software
+without prior written authorization from the copyright holder.
+
+The complete production source code is private and excluded from this
+repository.
+
+For licensing, collaboration, or engineering inquiries, contact:
+  Developer: Hailemichael Shitaye Tewachew
+  Email:     haielmichaelshitaye2@gmail.com
+  GitHub:    https://github.com/hailemichael-dev
+  LinkedIn:  https://www.linkedin.com/in/haile-michael-dev

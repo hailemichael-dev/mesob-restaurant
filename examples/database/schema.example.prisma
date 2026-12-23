@@ -1,0 +1,73 @@
+// SANITIZED SHOWCASE EXCERPT — Adapted from backend/prisma/schema.prisma
+// Full production schema defines 86 models and 19 enums on Neon PostgreSQL.
+// Illustrative excerpt showing payment-first checkout, table sessions,
+// deposit-credit separation, and interval-locked reservations.
+
+enum TableSessionStatus {
+  OPEN
+  CLOSED
+}
+
+enum ReservationStatus {
+  PENDING_DEPOSIT
+  CONFIRMED
+  SEATED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+  EXPIRED
+}
+
+/// Partial unique index `uq_table_sessions_one_open_per_table` enforces
+/// at most one OPEN session per physical tableId in PostgreSQL.
+model TableSession {
+  id             String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tableId        String             @map("table_id") @db.Uuid
+  status         TableSessionStatus @default(OPEN)
+  openedAt       DateTime           @default(now()) @map("opened_at") @db.Timestamptz
+  closedAt       DateTime?          @map("closed_at") @db.Timestamptz
+  lastActivityAt DateTime           @default(now()) @map("last_activity_at") @db.Timestamptz
+
+  @@index([tableId, status])
+  @@map("table_sessions")
+}
+
+/// Payment-first Chapa checkout draft. Only after Chapa verifies the payment
+/// is this draft atomically converted into a GuestOrder + KitchenTicket.
+model OrderCheckout {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tokenHash          String    @unique @map("token_hash") @db.VarChar(64)
+  idempotencyKeyHash String?   @unique @map("idempotency_key_hash") @db.VarChar(64)
+  status             String    @default("PENDING") @db.VarChar(20)
+  payload            Json
+  payloadHash        String    @map("payload_hash") @db.VarChar(64)
+  amount             Decimal   @db.Decimal(10, 2)
+  currency           String    @default("ETB") @db.VarChar(10)
+  paymentId          String?   @unique @map("payment_id") @db.Uuid
+  orderId            String?   @unique @map("order_id") @db.Uuid
+  expiresAt          DateTime  @map("expires_at") @db.Timestamptz
+
+  @@index([status, expiresAt])
+  @@map("order_checkouts")
+}
+
+/// Backed by custom PostgreSQL GiST exclusion constraint
+/// (`backend/prisma/sql/03_reservation_no_overlap.sql`):
+///   EXCLUDE USING gist (table_id WITH =, tstzrange(start_at, block_end_at, '[)') WITH &&)
+///   WHERE (status IN ('PENDING_DEPOSIT', 'CONFIRMED', 'SEATED'))
+model Reservation {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  reservationNumber String            @unique @map("reservation_number") @db.VarChar(50)
+  tableId           String?           @map("table_id") @db.Uuid
+  partySize         Int               @map("party_size")
+  startAt           DateTime?         @map("start_at") @db.Timestamptz
+  endAt             DateTime?         @map("end_at") @db.Timestamptz
+  blockEndAt        DateTime?         @map("block_end_at") @db.Timestamptz
+  holdExpiresAt     DateTime?         @map("hold_expires_at") @db.Timestamptz
+  status            ReservationStatus @default(PENDING_DEPOSIT)
+  depositAmount     Decimal           @default(200.00) @map("deposit_amount") @db.Decimal(10, 2)
+
+  @@index([tableId, startAt])
+  @@index([status, startAt])
+  @@map("reservations")
+}
